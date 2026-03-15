@@ -1,10 +1,24 @@
 name = "SolarShadingRayTracing"
 uuid = "0dc86c8c-e431-5c3f-b8eb-b6496c12c195"
-authors = ["Stefan de Lange <langestefan@msn.com>"]
 version = "0.1.0"
+authors = ["Stefan de Lange <langestefan@msn.com>"]
 
 [workspace]
 projects = ["test", "docs"]
 
+[deps]
+Dates = "ade2ca70-3891-5945-98fb-dc099432e06a"
+GLMakie = "e9467ef8-e4e7-5192-8a1a-b1aee30e663a"
+GeometryBasics = "5c1252a2-5f33-56bf-86c9-59e7332b4326"
+Printf = "de0858da-6303-5e67-8744-51eddeeeb8d7"
+Raycore = "afc56b53-c9a9-482a-a956-d1d800e05559"
+SolarPosition = "5b9d1343-a731-5a90-8730-7bf8d89bf3eb"
+
 [compat]
+Dates = "1.11.0"
+GLMakie = "0.13.9"
+GeometryBasics = "0.5.10"
+Printf = "1.11.0"
+Raycore = "0.1.1"
+SolarPosition = "0.4.2"
 julia = "1.10"
