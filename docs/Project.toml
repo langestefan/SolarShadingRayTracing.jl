@@ -1,0 +1,10 @@
+[deps]
+Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+LiveServer = "16fef848-5104-11e9-1b77-fb7a48bbb589"
+SolarShadingRayTracing = "0dc86c8c-e431-5c3f-b8eb-b6496c12c195"
+
+[compat]
+Documenter = "1"
+
+[sources]
+SolarShadingRayTracing = {path = ".."}

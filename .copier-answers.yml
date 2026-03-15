@@ -1,0 +1,13 @@
+# Changes here will be overwritten by Copier
+AddPrecommitUpdateCI: true
+Authors: Stefan de Lange <langestefan@msn.com>
+JuliaMinVersion: '1.10'
+License: MIT
+LicenseCopyrightHolders: Stefan de Lange
+PackageName: SolarShadingRayTracing
+PackageOwner: langestefan
+PackageUUID: 0dc86c8c-e431-5c3f-b8eb-b6496c12c195
+StrategyConfirmIncluded: false
+StrategyLevel: 3
+StrategyReviewExcluded: true
+_src_path: /home/langestefan/.julia/packages/BestieTemplate/fOzc4

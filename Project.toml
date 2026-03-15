@@ -1,0 +1,10 @@
+name = "SolarShadingRayTracing"
+uuid = "0dc86c8c-e431-5c3f-b8eb-b6496c12c195"
+authors = ["Stefan de Lange <langestefan@msn.com>"]
+version = "0.1.0"
+
+[workspace]
+projects = ["test", "docs"]
+
+[compat]
+julia = "1.10"
