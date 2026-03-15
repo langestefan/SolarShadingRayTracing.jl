@@ -7,22 +7,22 @@ const ROOF_TILT_DEG = 30.0f0
 const ROOF_TILT_RAD = deg2rad(ROOF_TILT_DEG)
 
 # Panel axes (south-facing, tilted at ROOF_TILT from horizontal)
-const PANEL_U = Vec3f(1, 0, 0)                                          # East (panel width)
-const PANEL_V = Vec3f(0, cos(ROOF_TILT_RAD), sin(ROOF_TILT_RAD))       # up the slope
-const PANEL_NORMAL = Vec3f(0, -sin(ROOF_TILT_RAD), cos(ROOF_TILT_RAD)) # outward normal
+const PANEL_U      = Vec3f(1, 0, 0)                                          # East (panel width)
+const PANEL_V      = Vec3f(0, cos(ROOF_TILT_RAD), sin(ROOF_TILT_RAD))       # up the slope
+const PANEL_NORMAL = Vec3f(0, -sin(ROOF_TILT_RAD), cos(ROOF_TILT_RAD))      # outward normal
 
 """
-    build_house(; width, depth, wall_height) -> Mesh
+    build_house(; width, depth, wall_height) -> NormalMesh
 
 Simple gabled house. South face at y = -depth/2.
 """
 function build_house(;
-    width = 8.0f0,
-    depth = 6.0f0,
+    width       = 8.0f0,
+    depth       = 6.0f0,
     wall_height = 3.0f0,
 )
-    hw = width / 2
-    hd = depth / 2
+    hw      = width / 2
+    hd      = depth / 2
     ridge_z = wall_height + hd * tan(ROOF_TILT_RAD)
 
     verts = Point3f[
@@ -51,52 +51,58 @@ function build_house(;
         (6, 7, 10),
         # West gable
         (5, 9, 8),
-        # South roof slope (panels go here)
+        # South roof slope
         (5, 6, 10), (5, 10, 9),
         # North roof slope
         (8, 9, 10), (8, 10, 7),
     ]
 
-    return GeometryBasics.Mesh(verts, faces)
+    return GeometryBasics.normal_mesh(verts, faces)
+end
+
+"""
+    build_ground(; half_extent, z) -> NormalMesh
+
+Flat ground plane centred at the origin.
+"""
+function build_ground(; half_extent = 20.0f0, z = -0.01f0)
+    return GeometryBasics.normal_mesh(
+        Rect3f(Vec3f(-half_extent, -half_extent, z), Vec3f(2half_extent, 2half_extent, 0.02f0))
+    )
 end
 
 """
     build_panels(; n_panels, panel_width, panel_height, ...) -> (meshes, centers)
 
-Returns tessellated panel meshes and their centres, all south-facing at `ROOF_TILT_DEG`.
+Returns coarse panel meshes (2 triangles each) and their centres.
 """
 function build_panels(;
     n_panels     = 3,
-    panel_width  = 1.0f0,   # East-West (m)
-    panel_height = 1.6f0,   # along slope (m)
-    y_bottom     = -2.8f0,  # y-coord of panel bottom edge (on roof plane)
-    z_bottom     = 3.1f0,   # z-coord of panel bottom edge (on roof plane)
-    spacing      = 0.15f0,  # gap between panels
-    standoff     = 0.08f0,  # distance above roof surface along panel normal
+    panel_width  = 1.0f0,
+    panel_height = 1.6f0,
+    y_bottom     = -2.8f0,
+    z_bottom     = 3.1f0,
+    spacing      = 0.15f0,
+    standoff     = 0.08f0,
 )
     total_span = n_panels * panel_width + (n_panels - 1) * spacing
     x_first    = -total_span / 2 + panel_width / 2
 
-    meshes  = GeometryBasics.Mesh[]
+    meshes  = Any[]
     centers = Point3f[]
 
     for i in 1:n_panels
-        cx = x_first + (i - 1) * (panel_width + spacing)
-
-        # Bottom-edge midpoint on the roof plane, lifted by standoff along normal
+        cx         = x_first + (i - 1) * (panel_width + spacing)
         bottom_mid = Point3f(cx, y_bottom, z_bottom) + standoff * PANEL_NORMAL
         center     = bottom_mid + (panel_height / 2) * PANEL_V
 
         hw = (panel_width  / 2) * PANEL_U
         hh = (panel_height / 2) * PANEL_V
-        bl = center - hw - hh
-        br = center + hw - hh
-        tr = center + hw + hh
-        tl = center - hw + hh
+        bl, br, tr, tl = center - hw - hh, center + hw - hh, center + hw + hh, center - hw + hh
 
         verts = Point3f[bl, br, tr, tl]
         faces = TriangleFace{Int}[(1, 2, 3), (1, 3, 4)]
-        push!(meshes,  GeometryBasics.Mesh(verts, faces))
+        push!(meshes,  GeometryBasics.normal_mesh(verts, faces))
         push!(centers, center)
     end
 
@@ -106,10 +112,8 @@ end
 """
     build_panel_grid(center, width, height; nu, nv) -> (mesh, vertices)
 
-Build a subdivided `nu × nv` quad mesh for one panel and return both the
-`GeometryBasics.Mesh` and the flat `Vector{Point3f}` of its `(nu+1)×(nv+1)`
-vertices (row-major: u varies fastest).  The vertices are the sample points
-used for shadow testing.
+Subdivided `nu × nv` quad mesh. Returns the mesh (for coloured display) and the
+flat `Vector{Point3f}` of `(nu+1)×(nv+1)` vertices (used as shadow-test points).
 """
 function build_panel_grid(
     center::Point3f,
@@ -118,7 +122,7 @@ function build_panel_grid(
     nu = 20,
     nv = 32,
 )
-    nu1, nv1 = nu + 1, nv + 1
+    nu1 = nu + 1;  nv1 = nv + 1
     vertices = Vector{Point3f}(undef, nu1 * nv1)
     for j in 0:nv
         v_coord = (j / nv - 0.5f0) * height
@@ -132,37 +136,35 @@ function build_panel_grid(
     k = 0
     for j in 0:nv-1
         for i in 0:nu-1
-            bl = j * nu1 + i + 1
-            br = bl + 1
-            tl = (j + 1) * nu1 + i + 1
-            tr = tl + 1
-            k += 1; faces[k] = TriangleFace(bl, br, tr)
-            k += 1; faces[k] = TriangleFace(bl, tr, tl)
+            bl = j * nu1 + i + 1;  br = bl + 1
+            tl = (j+1) * nu1 + i + 1;  tr = tl + 1
+            k += 1;  faces[k] = TriangleFace(bl, br, tr)
+            k += 1;  faces[k] = TriangleFace(bl, tr, tl)
         end
     end
 
-    return GeometryBasics.Mesh(vertices, faces), vertices
+    return GeometryBasics.normal_mesh(vertices, faces), vertices
 end
 
 """
     build_tree(; position, ...) -> (trunk_mesh, canopy_mesh)
 
-Cylinder trunk + sphere canopy, tessellated into triangles.
-Default position is south-east of the house.
+Cylinder trunk + sphere canopy, tessellated with per-vertex normals.
 """
 function build_tree(;
-    position        = Point3f(4.0f0, -6.0f0, 0.0f0),
-    trunk_radius    = 0.2f0,
-    trunk_height    = 2.5f0,
-    canopy_radius   = 2.0f0,
-    canopy_z        = 4.5f0,   # height of canopy sphere centre
-    tessellation    = 24,
+    position     = Point3f(4.0f0, -6.0f0, 0.0f0),
+    trunk_radius = 0.2f0,
+    trunk_height = 2.5f0,
+    canopy_radius= 2.0f0,
+    canopy_z     = 4.5f0,
+    tessellation = 24,
 )
-    trunk_top = position + Point3f(0, 0, trunk_height)
-    trunk     = GeometryBasics.mesh(Tesselation(Cylinder(position, trunk_top, trunk_radius), tessellation))
+    trunk_top     = position + Point3f(0, 0, trunk_height)
+    trunk         = GeometryBasics.normal_mesh(Tesselation(Cylinder(position, trunk_top, trunk_radius), tessellation))
 
     canopy_center = position + Point3f(0, 0, canopy_z)
-    canopy        = GeometryBasics.mesh(Tesselation(Sphere(canopy_center, canopy_radius), tessellation))
+    canopy        = GeometryBasics.normal_mesh(Tesselation(Sphere(canopy_center, canopy_radius), tessellation))
 
     return trunk, canopy
 end
+
